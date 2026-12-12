@@ -1,7 +1,7 @@
 {
   "name": "sourcewise",
   "version": "1.0.0",
-  "description": "Internal knowledge assistant: answers from company documents with exact citations and human approval before anything is shared.",
+  "description": "Internal knowledge assistant: answers from company documents with exact citations, human approval, a tamper-evident audit trail and optional EU-only hosting.",
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"tsx watch src/server/main.ts\" \"vite\"",
     "build": "vite build",
@@ -9,12 +9,15 @@
     "start": "tsx src/server/main.ts",
     "ingest": "tsx src/cli/ingest.ts",
     "eval": "tsx src/cli/eval.ts",
+    "audit:verify": "tsx src/cli/audit-verify.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "license": "MIT",
   "dependencies": {
+    "@anthropic-ai/bedrock-sdk": "^1.3.0",
     "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/vertex-sdk": "^1.2.0",
     "@hono/node-server": "^2.1.11",
     "hono": "^5.0.1",
     "tsx": "4.23.15",
