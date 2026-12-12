@@ -1,0 +1,7 @@
+node_modules/
+dist/
+data/index.json
+data/reviews.json
+web/public/demo-index.json
+.env
+*.log

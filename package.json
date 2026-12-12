@@ -1,0 +1,42 @@
+{
+  "name": "quellenklar",
+  "version": "1.0.0",
+  "description": "Document Q&A for German SMEs: hybrid retrieval, verifiable citations and human approval before any AI answer goes out.",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"tsx watch src/server/main.ts\" \"vite\"",
+    "build": "vite build",
+    "build:demo": "tsx src/cli/ingest.ts data/docs web/public/demo-index.json && VITE_STATIC_DEMO=1 vite build --outDir ../dist/demo --emptyOutDir --base ./",
+    "start": "tsx src/server/main.ts",
+    "ingest": "tsx src/cli/ingest.ts",
+    "eval": "tsx src/cli/eval.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.1",
+    "tsx": "4.23.15",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

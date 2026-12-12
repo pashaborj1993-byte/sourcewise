@@ -1,0 +1,13 @@
+services:
+  quellenklar:
+    build: .
+    ports: ["8787:8787"]
+    env_file: [{ path: .env, required: false }]
+    volumes:
+      - ./data/docs:/app/data/docs:ro
+      - quellenklar-data:/app/state
+    environment:
+      INDEX_PATH: /app/state/index.json
+      REVIEWS_PATH: /app/state/reviews.json
+volumes:
+  quellenklar-data:
