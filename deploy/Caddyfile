@@ -1,0 +1,12 @@
+# HTTPS with automatic Let's Encrypt certificates. No access log is configured on purpose:
+# request URLs can carry search terms, and Sourcewise keeps its own audit trail.
+{$DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	reverse_proxy sourcewise:8787
+}

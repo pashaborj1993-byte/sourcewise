@@ -2,6 +2,7 @@ node_modules/
 dist/
 data/index.json
 data/reviews.json
+data/audit.jsonl
 web/public/demo-index.json
 .env
 *.log

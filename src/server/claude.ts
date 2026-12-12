@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { AnswerGenerator } from "../core/pipeline.js";
 import { toCitation } from "../core/extractive.js";
 import type { AnswerSegment, Citation, GeneratedAnswer, RetrievalHit } from "../core/index.js";
+import type { ClaudeClient } from "./provider.js";
 
 const SYSTEM_PROMPT = `You answer questions from employees of a company using ONLY the company documents provided.
 
@@ -15,7 +16,13 @@ Rules:
 export interface ClaudeOptions {
   model?: string;
   effort?: "low" | "medium" | "high" | "xhigh" | "max";
-  client?: Anthropic;
+  /** Claude API, Bedrock or Vertex client (see provider.ts). Defaults to the Claude API. */
+  client?: ClaudeClient;
+  /**
+   * Send the server-side refusal fallback parameter. Only the Claude API accepts it; on Bedrock
+   * and Vertex leave it off (the client can carry the SDK's fallback middleware instead).
+   */
+  serverFallbacks?: boolean;
 }
 
 /**
@@ -25,6 +32,8 @@ export interface ClaudeOptions {
 export function claudeGenerator(opts: ClaudeOptions = {}): AnswerGenerator {
   const client = opts.client ?? new Anthropic();
   const model = opts.model ?? "claude-opus-5-5";
+  // Route refusals to a fallback model instead of failing the request (Claude API only).
+  const fallback = opts.serverFallbacks === false ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
   return {
     async generate(question: string, hits: RetrievalHit[]): Promise<GeneratedAnswer> {
       const response = await client.beta.messages.create({
@@ -32,9 +41,7 @@ export function claudeGenerator(opts: ClaudeOptions = {}): AnswerGenerator {
         max_tokens: 16000,
         system: SYSTEM_PROMPT,
         output_config: opts.effort ? { effort: opts.effort } : undefined,
-        // Route refusals to a fallback model instead of failing the request.
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        ...fallback,
         messages: [
           {
             role: "user",

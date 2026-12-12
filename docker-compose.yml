@@ -11,5 +11,6 @@ services:
       INDEX_PATH: /app/state/index.json
       ALLOW_UPLOADS: "false"
       REVIEWS_PATH: /app/state/reviews.json
+      AUDIT_PATH: /app/state/audit.jsonl
 volumes:
   sourcewise-data:

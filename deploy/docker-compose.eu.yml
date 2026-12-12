@@ -1,0 +1,27 @@
+# EU production overlay: HTTPS via Caddy, EU-only processing enforced, retention on.
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.eu.yml up -d --build
+# Set DOMAIN, ADMIN_TOKEN, AUDIT_HMAC_KEY and the provider variables in .env first.
+services:
+  sourcewise:
+    ports: !reset []
+    expose: ["8787"]
+    restart: unless-stopped
+    environment:
+      DATA_RESIDENCY: eu
+      AUDIT_FAIL_CLOSED: "true"
+      RETENTION_DAYS: ${RETENTION_DAYS:-90}
+      TZ: Europe/Berlin
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [sourcewise]
+
+volumes:
+  caddy-data:
