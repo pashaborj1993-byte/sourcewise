@@ -3,10 +3,10 @@ import type { AnswerGenerator } from "../core/pipeline.js";
 import { toCitation } from "../core/extractive.js";
 import type { AnswerSegment, Citation, GeneratedAnswer, RetrievalHit } from "../core/index.js";
 
-const SYSTEM_PROMPT = `You answer questions from employees of a small or medium-sized company using ONLY the company documents provided.
+const SYSTEM_PROMPT = `You answer questions from employees of a company using ONLY the company documents provided.
 
 Rules:
-- Answer in the language of the question (usually German). Be brief and concrete: amounts, deadlines, who to contact.
+- Answer in the language of the question. Be brief and concrete: amounts, deadlines, who to contact.
 - Every factual statement must be supported by a citation from the documents. Do not use outside knowledge.
 - If the documents do not answer the question, say so plainly in one sentence and suggest who could help, based on the documents if possible. Do not guess.
 - Do not repeat the question or add a preamble.

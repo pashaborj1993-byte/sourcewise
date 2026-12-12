@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { memoryStorage, ReviewQueue } from "../src/core";
 import { createApp } from "../src/server/app";
-import { buildIndex, KnowledgeBase } from "../src/server/knowledge";
+import { buildIndex, KnowledgeBase, loadGlossary } from "../src/server/knowledge";
 import { loadDirectory } from "../src/server/loaders";
 
 async function setup(allowUploads = false) {
   const docs = await loadDirectory("data/docs");
-  const kb = new KnowledgeBase(await buildIndex(docs), docs);
+  const kb = new KnowledgeBase(await buildIndex(docs, undefined, await loadGlossary("data/glossary.json")), docs);
   return createApp({ kb, reviews: new ReviewQueue(memoryStorage()), mode: "extractive", allowUploads });
 }
 
@@ -16,23 +16,23 @@ describe("HTTP API", () => {
   it("reports health", async () => {
     const app = await setup();
     const res = await app.request("/api/health");
-    expect(await res.json()).toMatchObject({ ok: true, mode: "extractive", documents: 5 });
+    expect(await res.json()).toMatchObject({ ok: true, mode: "extractive", documents: 6 });
   });
 
   it("runs ask → review → approve and redacts personal data in the question", async () => {
     const app = await setup();
-    const res = await app.request("/api/ask", json({ question: "Wie hoch ist die Mahngebühr? Antwort bitte an anna@kunde.de" }));
+    const res = await app.request("/api/ask", json({ question: "How much is the late payment fee? Please reply to anna@customer.com" }));
     expect(res.status).toBe(201);
     const draft = await res.json();
     expect(draft.status).toBe("pending");
-    expect(draft.question).not.toContain("anna@kunde.de");
-    expect(draft.citations[0].docId).toBe("liefer-und-zahlungsbedingungen");
-    expect(draft.citations[0].quote).toContain("5 Euro");
+    expect(draft.question).not.toContain("anna@customer.com");
+    expect(draft.citations[0].docId).toBe("customer-terms");
+    expect(draft.citations[0].quote).toContain("5 EUR");
 
-    const approved = await (await app.request(`/api/drafts/${draft.id}/approve`, json({ reviewer: "Petra" }))).json();
+    const approved = await (await app.request(`/api/drafts/${draft.id}/approve`, json({ reviewer: "Priya" }))).json();
     expect(approved.status).toBe("approved");
 
-    const again = await app.request(`/api/drafts/${draft.id}/approve`, json({ reviewer: "Petra" }));
+    const again = await app.request(`/api/drafts/${draft.id}/approve`, json({ reviewer: "Priya" }));
     expect(again.status).toBe(409);
 
     const list = await (await app.request("/api/drafts?status=approved")).json();
@@ -41,7 +41,7 @@ describe("HTTP API", () => {
 
   it("abstains instead of guessing", async () => {
     const app = await setup();
-    const draft = await (await app.request("/api/ask", json({ question: "Welche Firmenwagen-Modelle stehen zur Auswahl?" }))).json();
+    const draft = await (await app.request("/api/ask", json({ question: "Which company car models can I choose from?" }))).json();
     expect(draft.mode).toBe("abstained");
     expect(draft.citations).toHaveLength(0);
   });
@@ -57,14 +57,14 @@ describe("HTTP API", () => {
     const locked = await setup(false);
     const form = () => {
       const f = new FormData();
-      f.append("file", new File(["# Kantine\n\n## Öffnungszeiten\n\nDie Kantine öffnet um 11:30 Uhr."], "kantine.md"));
+      f.append("file", new File(["# Canteen\n\n## Opening hours\n\nThe canteen opens at 11:30 every weekday."], "canteen.md"));
       return f;
     };
     expect((await locked.request("/api/documents", { method: "POST", body: form() })).status).toBe(403);
 
     const app = await setup(true);
     expect((await app.request("/api/documents", { method: "POST", body: form() })).status).toBe(201);
-    const draft = await (await app.request("/api/ask", json({ question: "Wann öffnet die Kantine?" }))).json();
-    expect(draft.citations[0].docId).toBe("kantine");
+    const draft = await (await app.request("/api/ask", json({ question: "When does the canteen open?" }))).json();
+    expect(draft.citations[0].docId).toBe("canteen");
   });
 });

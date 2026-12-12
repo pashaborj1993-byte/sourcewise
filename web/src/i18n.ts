@@ -38,12 +38,12 @@ const de = {
   chunks: "Abschnitte",
   upload: "Dokument hinzufügen (.md, .txt, .pdf)",
   uploadDisabled: "Uploads sind in dieser Instanz deaktiviert.",
-  modeExtractive: "Auszug (ohne KI)",
+  modeExtractive: "Zitat aus den Dokumenten (ohne KI)",
   created: "erstellt",
   edited: "bearbeitet",
   approvedAct: "freigegeben",
   rejectedAct: "abgelehnt",
-  footer: "Fiktive Beispieldokumente. Antworten sind Entwürfe und werden erst nach menschlicher Freigabe verwendet.",
+  footer: "Die Beispieldokumente beschreiben ein fiktives Unternehmen. Antworten sind Entwürfe, bis eine Person sie freigibt.",
 };
 
 const en: typeof de = {
@@ -84,22 +84,21 @@ const en: typeof de = {
   chunks: "passages",
   upload: "Add a document (.md, .txt, .pdf)",
   uploadDisabled: "Uploads are disabled on this instance.",
-  modeExtractive: "Extract (no AI)",
+  modeExtractive: "Quoted from documents (no AI)",
   created: "created",
   edited: "edited",
   approvedAct: "approved",
   rejectedAct: "rejected",
-  footer: "Fictional sample documents. Answers are drafts and are only used after human approval.",
+  footer: "Sample documents describe a fictional company. Answers are drafts until a person approves them.",
 };
 
 export const dict = { de, en };
 export type Dict = typeof de;
 
-/** The sample corpus is German, so the examples are too (Claude answers in the question's language). */
 export const EXAMPLES = [
-  "Wie viel Kilometergeld bekomme ich für mein privates Auto?",
-  "Bis wann muss ich meinen Resturlaub nehmen?",
-  "Ich habe auf einen Phishing-Link geklickt. Was jetzt?",
-  "Wie hoch ist die Mahngebühr?",
-  "Welche Firmenwagen-Modelle stehen zur Auswahl?",
+  "How much do I get per kilometre for using my own car?",
+  "Can I carry over unused vacation days?",
+  "I clicked a link in a phishing email. What should I do?",
+  "Is 2FA required for email?",
+  "Which company car models can I choose from?",
 ];

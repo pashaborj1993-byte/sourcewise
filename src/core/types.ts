@@ -29,6 +29,8 @@ export interface SearchIndex {
   version: 1;
   createdAt: string;
   embeddingModel?: string;
+  /** Synonym groups used for query and document expansion. */
+  glossary?: string[][];
   documents: Array<Pick<SourceDocument, "id" | "title" | "source">>;
   chunks: Chunk[];
 }

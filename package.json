@@ -1,7 +1,7 @@
 {
-  "name": "quellenklar",
+  "name": "sourcewise",
   "version": "1.0.0",
-  "description": "Document Q&A for German SMEs: hybrid retrieval, verifiable citations and human approval before any AI answer goes out.",
+  "description": "Internal knowledge assistant: answers from company documents with exact citations and human approval before anything is shared.",
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"tsx watch src/server/main.ts\" \"vite\"",
     "build": "vite build",

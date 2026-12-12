@@ -1,18 +1,23 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { writeFile } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { ReviewQueue, type Draft, type ReviewStorage } from "../core/index.js";
 import { createApp } from "./app.js";
 import { claudeGenerator } from "./claude.js";
 import { embedderFromEnv } from "./embeddings.js";
-import { buildIndex, KnowledgeBase, loadIndex, saveIndex } from "./knowledge.js";
+import { buildIndex, KnowledgeBase, loadGlossary, loadIndex, saveIndex } from "./knowledge.js";
 import { loadDirectory } from "./loaders.js";
+
+// Load .env if present (Node 20.12+), so `npm start` picks up API keys without extra tooling.
+if (existsSync(".env")) process.loadEnvFile(".env");
 
 const env = process.env;
 const DOCS_DIR = resolve(env.DOCS_DIR ?? "data/docs");
 const INDEX_PATH = resolve(env.INDEX_PATH ?? "data/index.json");
 const REVIEWS_PATH = resolve(env.REVIEWS_PATH ?? "data/reviews.json");
+const GLOSSARY_PATH = resolve(env.GLOSSARY_PATH ?? "data/glossary.json");
 const PORT = Number(env.PORT ?? 8787);
 
 function fileStorage(path: string): ReviewStorage {
@@ -26,12 +31,18 @@ function fileStorage(path: string): ReviewStorage {
 }
 
 const embedder = embedderFromEnv(env);
+const glossary = await loadGlossary(GLOSSARY_PATH);
 const docs = await loadDirectory(DOCS_DIR);
 let index = existsSync(INDEX_PATH) ? await loadIndex(INDEX_PATH) : undefined;
-const stale = !index || index.documents.length !== docs.length || (embedder?.model ?? undefined) !== index.embeddingModel;
+const fingerprint = (ids: string[]) => [...ids].sort().join("|");
+const stale =
+  !index ||
+  fingerprint(index.documents.map((d) => d.id)) !== fingerprint(docs.map((d) => d.id)) ||
+  JSON.stringify(index.glossary ?? null) !== JSON.stringify(glossary ?? null) ||
+  (embedder?.model ?? undefined) !== index.embeddingModel;
 if (stale) {
   console.log(`Indexing ${docs.length} documents from ${DOCS_DIR}${embedder ? ` with ${embedder.model}` : ""}…`);
-  index = await buildIndex(docs, embedder);
+  index = await buildIndex(docs, embedder, glossary);
   await saveIndex(INDEX_PATH, index);
 }
 
@@ -47,7 +58,9 @@ const app = createApp({
   mode: hasClaude ? "claude" : "extractive",
   model: hasClaude ? model : undefined,
   redact: env.REDACT_PII !== "false",
-  allowUploads: env.ALLOW_UPLOADS === "true",
+  // Uploads are on for local use and off in production unless explicitly enabled.
+  allowUploads: env.ALLOW_UPLOADS ? env.ALLOW_UPLOADS === "true" : env.NODE_ENV !== "production",
+  saveUpload: (name, data) => writeFile(join(DOCS_DIR, basename(name)), data),
 });
 
 if (existsSync("dist/web")) {
@@ -56,5 +69,5 @@ if (existsSync("dist/web")) {
 }
 
 serve({ fetch: app.fetch, port: PORT }, (info) => {
-  console.log(`Quellenklar running on http://localhost:${info.port} (${hasClaude ? `Claude: ${model}` : "offline extractive mode"})`);
+  console.log(`Sourcewise running on http://localhost:${info.port} (${hasClaude ? `Claude: ${model}` : "offline extractive mode"})`);
 });

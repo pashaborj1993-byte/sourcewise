@@ -13,6 +13,7 @@ COPY --from=build /app/dist ./dist
 COPY package.json tsconfig.json ./
 COPY src ./src
 COPY data/docs ./data/docs
+COPY data/glossary.json ./data/glossary.json
 USER node
 EXPOSE 8787
 CMD ["node_modules/.bin/tsx", "src/server/main.ts"]

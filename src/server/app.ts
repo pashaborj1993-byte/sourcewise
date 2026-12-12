@@ -22,6 +22,8 @@ export interface AppDeps {
   model?: string;
   redact?: boolean;
   allowUploads?: boolean;
+  /** Persists an uploaded file (e.g. into the documents folder) so it survives restarts. */
+  saveUpload?: (fileName: string, data: Uint8Array) => Promise<void>;
 }
 
 const AskBody = z.object({ question: z.string().trim().min(3).max(1000) });
@@ -78,9 +80,11 @@ export function createApp(deps: AppDeps) {
     if (!SUPPORTED.some((ext) => file.name.toLowerCase().endsWith(ext))) {
       return c.json({ error: `Supported: ${SUPPORTED.join(", ")}` }, 415);
     }
-    const doc = await loadBuffer(file.name, new Uint8Array(await file.arrayBuffer()));
+    const data = new Uint8Array(await file.arrayBuffer());
+    const doc = await loadBuffer(file.name, data);
+    await deps.saveUpload?.(file.name, data);
     const docs = [...deps.kb.docs.filter((d) => d.id !== doc.id), doc];
-    deps.kb.replace(await buildIndex(docs, deps.embedder), docs);
+    deps.kb.replace(await buildIndex(docs, deps.embedder, deps.kb.index.glossary), docs);
     return c.json({ id: doc.id, title: doc.title }, 201);
   });
 

@@ -10,7 +10,7 @@ import { DocumentsView } from "./components/DocumentsView";
 type Tab = "ask" | "review" | "docs";
 
 export function App() {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("quellenklar.lang") as Lang) ?? "de");
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("sourcewise.lang") as Lang) ?? "en");
   const t = dict[lang];
   const [tab, setTab] = useState<Tab>("ask");
   const [health, setHealth] = useState<Health>();
@@ -21,10 +21,10 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [activeCitation, setActiveCitation] = useState<number>();
-  const [reviewer, setReviewer] = useState(() => localStorage.getItem("quellenklar.reviewer") ?? "");
+  const [reviewer, setReviewer] = useState(() => localStorage.getItem("sourcewise.reviewer") ?? "");
 
-  useEffect(() => localStorage.setItem("quellenklar.lang", lang), [lang]);
-  useEffect(() => localStorage.setItem("quellenklar.reviewer", reviewer), [reviewer]);
+  useEffect(() => localStorage.setItem("sourcewise.lang", lang), [lang]);
+  useEffect(() => localStorage.setItem("sourcewise.reviewer", reviewer), [reviewer]);
 
   const refresh = useCallback(async () => {
     const [h, d, q] = await Promise.all([backend.health(), backend.documents(), backend.drafts()]);
@@ -73,7 +73,7 @@ export function App() {
             <span />
           </div>
           <div>
-            <h1>Quellenklar</h1>
+            <h1>Sourcewise</h1>
             <p>{t.tagline}</p>
           </div>
         </div>
@@ -91,7 +91,7 @@ export function App() {
               {modeLabel}
             </span>
           )}
-          <button className="lang" onClick={() => setLang(lang === "de" ? "en" : "de")} aria-label="Sprache wechseln / switch language">
+          <button className="lang" onClick={() => setLang(lang === "de" ? "en" : "de")} aria-label="Switch language / Sprache wechseln">
             {lang === "de" ? "EN" : "DE"}
           </button>
         </div>

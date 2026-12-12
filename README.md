@@ -1,36 +1,41 @@
-# Quellenklar
+# Sourcewise
 
-**Document Q&A for German SMEs with verifiable citations and human approval.**
-Employees ask questions about internal policies, terms and procedures. Quellenklar finds the relevant passages, drafts an answer with Claude where every statement is linked to an exact quote, and a person approves, edits or rejects the draft before anyone relies on it.
+**An internal knowledge assistant that answers from your company documents, with exact sources and human sign-off.**
 
-[![CI](https://github.com/pashaborj1993-byte/quellenklar/actions/workflows/ci.yml/badge.svg)](https://github.com/pashaborj1993-byte/quellenklar/actions/workflows/ci.yml)
+Staff ask questions about policies, HR rules, IT procedures or customer terms. Sourcewise finds the relevant passages and drafts an answer in which every statement links to the exact quote it came from. A named reviewer then approves, edits or rejects the draft. When the documents don't support an answer, it declines rather than guessing.
+
+[![CI](https://github.com/pashaborj1993-byte/sourcewise/actions/workflows/ci.yml/badge.svg)](https://github.com/pashaborj1993-byte/sourcewise/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
+![Tests](https://img.shields.io/badge/tests-42%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**Live demo:** [pashaborj1993-byte.github.io/quellenklar](https://pashaborj1993-byte.github.io/quellenklar/) runs the full retrieval and review flow in your browser (offline answer mode, no API key, nothing leaves the page).
+**▶ Live demo:** [pashaborj1993-byte.github.io/sourcewise](https://pashaborj1993-byte.github.io/sourcewise/). The full search-and-review flow runs in your browser: no sign-up, no API key, and your questions never leave the page.
 
-![Draft answer with highlighted source passage and approval controls](docs/screenshot-review.png)
+![Draft answer with the cited passage highlighted and approval controls](docs/screenshot-review.png)
 
-## Why this exists
+## The problem it solves
 
-Generic chatbots are a hard sell in German companies: answers can't be traced, they invent facts, and nobody signs off. Quellenklar is built around the three questions a Geschäftsführer or Datenschutzbeauftragter will ask:
+Employees lose hours looking for answers that are already written down somewhere: how much mileage is reimbursed, whether leave carries over, what to do after clicking a phishing link. A generic chatbot doesn't fix this, for three reasons:
 
-| Question | Answer in Quellenklar |
+| Concern | How Sourcewise handles it |
 | --- | --- |
-| *"Where does this answer come from?"* | Every sentence carries a citation to the exact passage, document, section and PDF page. The source panel highlights the quoted text. |
-| *"What if the documents don't cover it?"* | The system declines instead of guessing (see below) and asks the reviewer to write an answer or reject. |
-| *"Who is accountable?"* | Nothing is final until a named person approves it. Every draft keeps an audit trail: created, edited, approved or rejected, by whom, when. |
-| *"What about personal data?"* | E-mail addresses, IBANs and phone numbers are removed from questions before they reach the model or the logs. Only the top passages are sent, never whole documents. Runs self-hosted with Docker. |
+| *"Where does this answer come from?"* | Every sentence carries a citation to the exact passage, with document, section and PDF page. The source panel highlights the quoted text. |
+| *"What if the documents don't cover it?"* | It declines instead of guessing. The reviewer can then write an answer or reject the question. |
+| *"Who is accountable?"* | Nothing counts as final until a named person approves it. Each draft keeps an audit trail: created, edited, approved or rejected, by whom and when. |
+| *"What about personal data?"* | Email addresses, phone numbers, IBANs and card numbers are removed from questions before they reach the model or the logs. Only the top few passages are sent, never whole documents. Runs self-hosted with Docker. |
+
+Typical deployments include HR and policy helpdesks, IT service desks, customer-support knowledge bases, onboarding assistants, and contract or terms look-ups.
 
 ## Features
 
-- **Hybrid retrieval built for German:** BM25 on stemmed words (umlaut folding, German/English stop words), BM25 on character n-grams so compounds like *Resturlaub* or *Reisekostenabrechnung* match their parts, and optional multilingual embeddings (Voyage AI). Results are combined with Reciprocal Rank Fusion.
-- **Native Claude citations:** each retrieved passage is sent as a citable document, so Claude returns character-exact quotes that are mapped back to the source chunk. Refusals are handled with server-side model fallback.
-- **Structure-aware chunking:** Markdown headings become the section path, chunks never cross a top-level section or a PDF page, and exact offsets are kept for highlighting.
-- **Human-in-the-loop review queue** with edit-before-approve, mandatory rejection reasons, and an audit trail stored with each draft.
-- **Two answer modes:** Claude (`claude-opus-5-5` by default) or an offline extractive mode that quotes the best-matching sentences. The offline mode needs no API key and powers the static demo.
-- **Formats:** Markdown, plain text and PDF (with page numbers). Optional upload from the UI.
-- **German and English UI**, Docker image, CI, retrieval evaluation set.
+- **Hybrid retrieval.** It combines BM25 over stemmed words with BM25 over character n-grams, so partial words, typos and compound words still match. Embeddings are optional (Voyage AI). The rankings are merged with Reciprocal Rank Fusion.
+- **Editable glossary.** A small JSON list of synonyms connects the words people use with the words in your documents, for example "2FA" ↔ "multi-factor authentication" or "vacation" ↔ "annual leave". It needs no embeddings or re-training.
+- **Native Claude citations.** Each retrieved passage is sent as a citable document, and Claude returns character-exact quotes that are mapped back to their source. If Claude refuses a request, a fallback model handles it on the server. Drafts with no citation are flagged for the reviewer.
+- **Offline mode.** With no API key, it answers by quoting the best-matching sentences. This mode powers the live demo and is a safe default.
+- **Review queue** with edit-before-approve, mandatory rejection reasons and a per-draft audit trail.
+- **Structure-aware chunking.** Headings become the section path. A chunk never spans two top-level sections or two PDF pages, and exact character offsets are kept for highlighting.
+- **Documents:** Markdown, plain text and PDF (with page numbers). Upload from the UI or drop files in a folder.
+- **Languages.** English by default. German is also supported: language detection, umlaut folding, a German stemmer and compound-word matching. The UI has an EN/DE toggle.
 
 ## Architecture
 
@@ -39,22 +44,23 @@ flowchart LR
     subgraph Ingest
         D[Markdown / TXT / PDF] --> L[Loaders]
         L --> C[Structure-aware chunker<br/>sections · offsets · pages]
-        C --> E{{Optional embeddings<br/>Voyage AI}}
-        C --> I[(Index<br/>JSON)]
+        C --> E{{Optional embeddings}}
+        C --> I[(Index)]
         E --> I
+        G[Glossary] --> I
     end
 
     subgraph Ask
         Q[Question] --> R[PII redaction]
-        R --> H[Hybrid retriever<br/>BM25 words + char n-grams + vectors<br/>Reciprocal Rank Fusion]
+        R --> H[Hybrid retriever<br/>BM25 words + n-grams + vectors<br/>Reciprocal Rank Fusion]
         I --> H
         H --> A{Enough evidence?}
-        A -- no --> X[Abstain:<br/>no answer, flag for reviewer]
-        A -- yes --> G[Claude with native citations<br/>or offline extractive mode]
+        A -- no --> X[Decline: flag for reviewer]
+        A -- yes --> M[Claude with native citations<br/>or offline quoting]
     end
 
     subgraph Review
-        G --> P[Draft · pending]
+        M --> P[Draft · pending]
         X --> P
         P --> U[Reviewer: edit / approve / reject]
         U --> T[(Audit trail)]
@@ -62,16 +68,17 @@ flowchart LR
     end
 ```
 
-The core (`src/core`) is plain TypeScript with no Node or browser dependencies. The same code runs in the Hono API server and, for the demo, directly in the browser.
+The core (`src/core`) is plain TypeScript with no Node or browser dependencies. The same code runs in the API server and, for the demo, directly in the browser.
 
 ```
-src/core/      retrieval, chunking, text normalisation, redaction, review queue (framework-free)
+src/core/      retrieval, chunking, text processing, redaction, review queue (framework-free)
 src/server/    Hono API, Claude integration, embeddings, file loaders
 src/cli/       ingest and evaluation scripts
 web/           React UI (Vite)
-data/docs/     fictional sample corpus: travel expenses, leave, IT security, terms, data protection
-eval/          labelled questions, including unanswerable ones
-test/          Vitest suite (unit, API and retrieval regression tests)
+data/docs/     sample documents of a fictional logistics company
+data/glossary.json   synonym groups
+eval/          37 labelled questions, including ones the documents can't answer
+test/          Vitest suite: unit, API and retrieval-quality tests
 ```
 
 ## Quick start
@@ -79,25 +86,29 @@ test/          Vitest suite (unit, API and retrieval regression tests)
 Requires Node.js 20 or newer.
 
 ```bash
-git clone https://github.com/pashaborj1993-byte/quellenklar.git
-cd quellenklar
+git clone https://github.com/pashaborj1993-byte/sourcewise.git
+cd sourcewise
 npm install
-npm run dev          # API on :8787, UI on http://localhost:5173
+npm run dev
 ```
 
-Without credentials it runs in offline extractive mode. To draft answers with Claude, sign in once with `ant auth login` or set an API key:
+Open http://localhost:5173. Without credentials, the app runs in offline mode. Try the example questions, approve a draft, or upload your own document in the **Documents** tab.
+
+To have Claude write the drafts, sign in once with `ant auth login`, or add an API key:
 
 ```bash
-cp .env.example .env   # then set ANTHROPIC_API_KEY (and optionally VOYAGE_API_KEY)
-node --env-file=.env node_modules/.bin/tsx src/server/main.ts
+cp .env.example .env    # set ANTHROPIC_API_KEY, optionally VOYAGE_API_KEY
+npm run dev
 ```
 
-Use your own documents by putting `.md`, `.txt` or `.pdf` files into `data/docs/` (or set `DOCS_DIR`). The index is rebuilt on start when documents change, or manually with `npm run ingest`.
+**Use your own documents:** put `.md`, `.txt` or `.pdf` files into `data/docs/` (or point `DOCS_DIR` elsewhere) and restart. The index rebuilds automatically when files or the glossary change.
 
-### Docker
+### Production
 
 ```bash
-docker compose up --build    # http://localhost:8787
+npm run build && NODE_ENV=production npm start     # serves UI + API on :8787
+# or
+docker compose up --build                          # http://localhost:8787
 ```
 
 The compose file mounts `data/docs` read-only and keeps the index and review history in a volume.
@@ -106,13 +117,14 @@ The compose file mounts `data/docs` read-only and keeps the index and review his
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | – | Enables Claude answers (or use `ant auth login`). |
+| `ANTHROPIC_API_KEY` | none | Enables Claude-drafted answers. `ant auth login` also works. |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | Model used for drafting. |
 | `CLAUDE_EFFORT` | model default | `low`, `medium` or `high`. Lower is faster and cheaper. |
-| `VOYAGE_API_KEY` | – | Enables dense embeddings for semantic search. |
-| `VOYAGE_MODEL` | `voyage-4` | Embedding model. |
-| `REDACT_PII` | `true` | Strip e-mail, IBAN and phone numbers from questions. |
-| `ALLOW_UPLOADS` | `false` | Allow adding documents from the UI. |
+| `VOYAGE_API_KEY` | none | Enables embeddings for semantic search. |
+| `VOYAGE_MODEL` | `voyage-4` | Embedding model (multilingual). |
+| `REDACT_PII` | `true` | Removes email addresses, phone numbers, IBANs and card numbers from questions. |
+| `ALLOW_UPLOADS` | on locally, off in production | Lets users upload documents from the UI. |
+| `GLOSSARY_PATH` | `data/glossary.json` | Synonym groups. |
 | `DOCS_DIR`, `INDEX_PATH`, `REVIEWS_PATH`, `PORT` | see `.env.example` | Paths and port. |
 
 ## API
@@ -121,47 +133,44 @@ The compose file mounts `data/docs` read-only and keeps the index and review his
 | --- | --- | --- |
 | `GET` | `/api/health` | Mode, model, document and chunk counts. |
 | `GET` | `/api/documents` | Indexed documents. |
-| `POST` | `/api/documents` | Upload a file (`multipart/form-data`, field `file`), if enabled. |
-| `POST` | `/api/ask` | `{ "question": "…" }` → a pending draft with segments, citations and retrieval scores. |
-| `GET` | `/api/drafts?status=pending` | Review queue. |
-| `POST` | `/api/drafts/:id/approve` | `{ "reviewer": "…", "text"?: "edited answer" }` |
-| `POST` | `/api/drafts/:id/reject` | `{ "reviewer": "…", "reason": "…" }` |
+| `POST` | `/api/documents` | Uploads a file (`multipart/form-data`, field `file`) when uploads are enabled. |
+| `POST` | `/api/ask` | Takes `{ "question": "…" }` and returns a pending draft with segments, citations and retrieval scores. |
+| `GET` | `/api/drafts?status=pending` | Lists the review queue. |
+| `POST` | `/api/drafts/:id/approve` | Takes `{ "reviewer": "…", "text"?: "edited answer" }`. |
+| `POST` | `/api/drafts/:id/reject` | Takes `{ "reviewer": "…", "reason": "…" }`. |
 
-## Quality and evaluation
+## Measured quality
 
 ```bash
-npm test         # 35 tests: text processing, chunking, retrieval, redaction, review rules, Claude mapping, HTTP API
-npm run eval     # retrieval metrics on eval/questions.json
+npm test               # 42 tests
+npm run eval           # retrieval and answer metrics on eval/questions.json
+npm run eval -- --no-glossary
 ```
 
-Current results on the sample corpus (lexical retrieval only, no embeddings):
+Results on the sample corpus (33 answerable and 4 unanswerable questions, no embeddings):
 
-| Metric | Value |
+| Metric | With glossary | Without glossary |
+| --- | --- | --- |
+| Correct passage in top 3 (hit@3) | **100 %** | 93.9 % |
+| Mean reciprocal rank | 0.95 | 0.92 |
+| Offline mode declines unanswerable questions | **4 of 4** | – |
+| Offline mode declines answerable questions | 1 of 33 | – |
+
+The checks run in layers, and each layer is tuned to avoid blocking good questions. First, the retrieval gate blocks only questions that share no meaningful words with the documents. Next, the answer step checks whether any sentence actually answers the question; in Claude mode, the model is told to answer only from the cited passages, and any draft without a citation is flagged. Last, a person approves every answer before it is used. The test suite includes a quality guard, so a change to tokenisation or ranking can't quietly make search worse.
+
+| Declining instead of guessing | Approved answer with audit trail |
 | --- | --- |
-| hit@3 (28 answerable questions) | **100 %** |
-| MRR | 0.86 |
-| False abstentions | 0 % |
-| Unanswerable questions declined at retrieval stage | 25 % (1 of 4) |
+| ![Declined question](docs/screenshot-abstain.png) | ![Approved answer](docs/screenshot-approved.png) |
 
-The last line is deliberate and worth explaining. The retrieval gate only blocks questions with no meaningful overlap with the corpus, because lexical overlap cannot tell *"Wie hoch ist mein Gehalt?"* apart from a real question about *Gehaltsabrechnung*. A strict gate would reject good questions; a permissive one lets the next layers decide. In Claude mode the model is instructed to answer only from the cited passages and to say when they don't cover the question; drafts without a single citation are flagged for the reviewer. With embeddings enabled, a semantic-similarity threshold adds a further gate. And no answer is used before a person approves it.
+## Adapting it for a team
 
-The tests include a retrieval regression guard (hit@3 ≥ 95 %, MRR ≥ 0.8, false abstentions ≤ 5 %), so changes to tokenisation or ranking can't silently make search worse.
+The main extension points:
 
-![The system declines when no source supports an answer](docs/screenshot-abstain.png)
-
-## Adapting it for a client
-
-Typical engagements take this as a starting point:
-
-- **Connect real sources:** SharePoint, Confluence, a DMS or a shared drive (loaders return `SourceDocument`s; everything else stays the same).
-- **Swap storage:** the review queue takes any `ReviewStorage` adapter, e.g. PostgreSQL. The index can move to pgvector or another vector store behind the same `HybridRetriever` interface.
-- **Send approved answers onwards:** e-mail, Teams, a ticket system or an n8n workflow.
-- **Add sign-in** (Entra ID / SSO) and role-based reviewers.
-
-## Auf Deutsch
-
-Quellenklar beantwortet Fragen zu internen Richtlinien, AGB und Abläufen ausschließlich aus Ihren eigenen Dokumenten. Jede Aussage ist mit der genauen Textstelle belegt, und keine Antwort wird verwendet, bevor eine verantwortliche Person sie geprüft und freigegeben hat. Personenbezogene Daten in Fragen werden vor der Verarbeitung entfernt, das System läuft auf Wunsch vollständig selbst gehostet. Die Beispieldokumente der fiktiven *Muster Haustechnik GmbH* zeigen typische Unterlagen eines Handwerks- oder Dienstleistungsbetriebs.
+- **Sources:** SharePoint, Confluence, Google Drive, Notion or a ticket system. Loaders return `SourceDocument`s, and nothing else needs to change.
+- **Storage:** the review queue accepts any `ReviewStorage` adapter, such as PostgreSQL. The index can move to pgvector or another vector store behind the same retriever interface.
+- **Delivery:** send approved answers to Slack, Teams, email, a helpdesk or an n8n / Make workflow.
+- **Access:** add SSO (Entra ID, Google), reviewer roles, and per-department document sets.
 
 ## License
 
-[MIT](LICENSE). The sample documents describe a fictional company and are for demonstration only; they are not legal or tax advice.
+[MIT](LICENSE). The sample documents describe a fictional company. They are for demonstration only and are not legal, tax or HR advice.

@@ -6,8 +6,13 @@ describe("redactPII", () => {
     const { text, redactions } = redactPII(
       "Bitte an max.muster@firma.de, IBAN DE89 3704 0044 0532 0130 00, Tel. +49 30 1234567 oder 030 9876543.",
     );
-    expect(text).toBe("Bitte an [E-MAIL], IBAN [IBAN], Tel. [TELEFON] oder [TELEFON].");
+    expect(text).toBe("Bitte an [EMAIL], IBAN [IBAN], Tel. [PHONE] oder [PHONE].");
     expect(redactions).toBe(4);
+  });
+
+  it("handles English-language formats and payment cards", () => {
+    const { text } = redactPII("Call (555) 123-4567 or +44 20 7946 0958, card 4111 1111 1111 1111, order 1234 5678 9012 3456.");
+    expect(text).toBe("Call [PHONE] or [PHONE], card [CARD], order 1234 5678 9012 3456.");
   });
 
   it("leaves amounts, dates and paragraph numbers alone", () => {

@@ -67,10 +67,10 @@ export function staticBackend(indexUrl: string): Backend {
   const load = () =>
     (loaded ??= fetch(indexUrl)
       .then((r) => r.json() as Promise<SearchIndex>)
-      .then((index) => ({ index, retriever: new HybridRetriever(index.chunks) })));
+      .then((index) => ({ index, retriever: new HybridRetriever(index.chunks, { glossary: index.glossary }) })));
   const storage: ReviewStorage = {
-    load: () => JSON.parse(localStorage.getItem("quellenklar.drafts") ?? "[]") as Draft[],
-    save: (d) => localStorage.setItem("quellenklar.drafts", JSON.stringify(d)),
+    load: () => JSON.parse(localStorage.getItem("sourcewise.drafts") ?? "[]") as Draft[],
+    save: (d) => localStorage.setItem("sourcewise.drafts", JSON.stringify(d)),
   };
   const queue = new ReviewQueue(storage);
   return {

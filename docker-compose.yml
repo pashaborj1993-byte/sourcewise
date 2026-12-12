@@ -1,13 +1,15 @@
 services:
-  quellenklar:
+  sourcewise:
     build: .
     ports: ["8787:8787"]
     env_file: [{ path: .env, required: false }]
     volumes:
       - ./data/docs:/app/data/docs:ro
-      - quellenklar-data:/app/state
+      - ./data/glossary.json:/app/data/glossary.json:ro
+      - sourcewise-data:/app/state
     environment:
       INDEX_PATH: /app/state/index.json
+      ALLOW_UPLOADS: "false"
       REVIEWS_PATH: /app/state/reviews.json
 volumes:
-  quellenklar-data:
+  sourcewise-data:

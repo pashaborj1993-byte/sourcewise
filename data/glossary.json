@@ -1,0 +1,11 @@
+[
+  ["mfa", "2fa", "two-factor", "two factor", "multi-factor", "multi factor", "authenticator"],
+  ["annual leave", "holiday", "holidays", "vacation", "pto", "time off", "days off"],
+  ["work from home", "working from home", "wfh", "remote", "remotely", "hybrid"],
+  ["doctor's note", "doctors note", "sick note", "fit note", "medical certificate"],
+  ["expense claim", "expenses", "reimbursement", "reimbursed", "claim"],
+  ["mileage", "per kilometre", "per kilometer", "private car", "own car"],
+  ["chatgpt", "ai chatbot", "ai chatbots", "ai tool", "ai tools", "copilot"],
+  ["subject access", "personal data we hold", "data we store", "what data", "which personal data"],
+  ["learning budget", "training budget", "courses", "certifications"]
+]

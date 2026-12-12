@@ -1,4 +1,4 @@
-import { coverage, splitSentences, tokenize } from "./text.js";
+import { applyGlossary, coverage, detectLanguage, splitSentences, tokenize, type Glossary, type Language } from "./text.js";
 import type { Citation, GeneratedAnswer, RetrievalHit } from "./types.js";
 
 export function toCitation(hit: RetrievalHit, n: number, quote?: string): Citation {
@@ -20,21 +20,28 @@ export function toCitation(hit: RetrievalHit, n: number, quote?: string): Citati
  * Offline answer mode (no API key needed): picks the sentences that best match the question
  * from the retrieved passages and cites each of them. Used for the static demo and for tests.
  */
-export function extractiveAnswer(question: string, hits: RetrievalHit[], maxSentences = 3): GeneratedAnswer {
-  const q = tokenize(question);
+export function extractiveAnswer(
+  question: string,
+  hits: RetrievalHit[],
+  opts: { maxSentences?: number; language?: Language; glossary?: Glossary } = {},
+): GeneratedAnswer {
+  const maxSentences = opts.maxSentences ?? 3;
+  const g = opts.glossary;
+  const lang = opts.language ?? detectLanguage(hits.map((h) => h.chunk.text).join("\n"));
+  const q = tokenize(applyGlossary(question, g), lang);
   const candidates: Array<{ sentence: string; hit: RetrievalHit; score: number; order: number }> = [];
   hits.slice(0, 4).forEach((hit, rank) => {
     splitSentences(hit.chunk.text.replace(/^#+\s.*$/gm, "")).forEach((sentence, order) => {
       if (sentence.length < 25) return;
       // The section heading is context for every sentence below it ("Übertragung von Resturlaub").
-      const score = coverage(q, tokenize(`${sentence} ${hit.chunk.section}`)) - rank * 0.05;
+      const score = coverage(q, tokenize(applyGlossary(`${sentence} ${hit.chunk.section}`, g), lang)) - rank * 0.05;
       candidates.push({ sentence: sentence.replace(/^[-*]\s+/, ""), hit, score, order });
     });
   });
   candidates.sort((a, b) => b.score - a.score);
   const best = candidates[0]?.score ?? 0;
   // Only keep sentences that are nearly as relevant as the best one, so the answer stays on topic.
-  const picked = candidates.filter((c) => c.score > 0.2 && c.score >= best * 0.7).slice(0, maxSentences);
+  const picked = candidates.filter((c) => c.score >= 0.35 && c.score >= best * 0.8).slice(0, maxSentences);
   if (picked.length === 0) {
     return { mode: "abstained", segments: [], citations: [], reason: "no-matching-sentence" };
   }
