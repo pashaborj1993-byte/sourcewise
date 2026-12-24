@@ -6,7 +6,7 @@ Staff ask questions about policies, HR rules, IT procedures or customer terms. S
 
 [![CI](https://github.com/pashaborj1993-byte/sourcewise/actions/workflows/ci.yml/badge.svg)](https://github.com/pashaborj1993-byte/sourcewise/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
-![Tests](https://img.shields.io/badge/tests-42%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-50%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 **▶ Live demo:** [pashaborj1993-byte.github.io/sourcewise](https://pashaborj1993-byte.github.io/sourcewise/). The full search-and-review flow runs in your browser: no sign-up, no API key, and your questions never leave the page.
@@ -124,6 +124,9 @@ The compose file mounts `data/docs` read-only and keeps the index and review his
 | `VOYAGE_MODEL` | `voyage-4` | Embedding model (multilingual). |
 | `REDACT_PII` | `true` | Removes email addresses, phone numbers, IBANs and card numbers from questions. |
 | `ALLOW_UPLOADS` | on locally, off in production | Lets users upload documents from the UI. |
+| `USERS` | none | Logins as `name:password:role`, comma-separated. `employee` asks and sees own questions; `reviewer` also approves, rejects and uploads. Without it there are no logins, so use that on your own computer only. |
+| `ASK_LIMIT_PER_MINUTE` | `30` | Questions per person per minute. |
+| `ALLOWED_ORIGINS` | none | Other web addresses the UI is served from. Requests from any other website are refused. |
 | `GLOSSARY_PATH` | `data/glossary.json` | Synonym groups. |
 | `DOCS_DIR`, `INDEX_PATH`, `REVIEWS_PATH`, `PORT` | see `.env.example` | Paths and port. |
 
@@ -142,7 +145,7 @@ The compose file mounts `data/docs` read-only and keeps the index and review his
 ## Measured quality
 
 ```bash
-npm test               # 42 tests
+npm test               # 50 tests
 npm run eval           # retrieval and answer metrics on eval/questions.json
 npm run eval -- --no-glossary
 ```

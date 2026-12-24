@@ -4,6 +4,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { ReviewQueue, type Draft, type ReviewStorage } from "../core/index.js";
+import { usersFromEnv } from "./access.js";
 import { createApp } from "./app.js";
 import { claudeGenerator } from "./claude.js";
 import { embedderFromEnv } from "./embeddings.js";
@@ -28,6 +29,11 @@ function fileStorage(path: string): ReviewStorage {
       writeFileSync(path, JSON.stringify(drafts, null, 2));
     },
   };
+}
+
+const users = usersFromEnv(env.USERS);
+if (!users && env.NODE_ENV === "production") {
+  console.warn("WARNING: USERS is not set, so anyone who can open this address can read questions and approve answers.");
 }
 
 const embedder = embedderFromEnv(env);
@@ -60,6 +66,9 @@ const app = createApp({
   redact: env.REDACT_PII !== "false",
   // Uploads are on for local use and off in production unless explicitly enabled.
   allowUploads: env.ALLOW_UPLOADS ? env.ALLOW_UPLOADS === "true" : env.NODE_ENV !== "production",
+  users,
+  allowedOrigins: env.ALLOWED_ORIGINS?.split(",").map((o) => o.trim()).filter(Boolean),
+  askLimit: env.ASK_LIMIT_PER_MINUTE ? Number(env.ASK_LIMIT_PER_MINUTE) : undefined,
   saveUpload: (name, data) => writeFile(join(DOCS_DIR, basename(name)), data),
 });
 
